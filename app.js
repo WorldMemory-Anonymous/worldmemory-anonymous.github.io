@@ -82,7 +82,7 @@
     pendingTime = null,
     scrubbing = false;
   let wasRunning = false,
-    raf = 0,
+    wristFrame = 0,
     timer,
     shouldResume = false;
   const duration = () =>
@@ -104,6 +104,17 @@
     ctx.drawImage(source, 640, 0, 320, 240, 0, 0, 320, 240);
     ctx.drawImage(source, 640, 240, 320, 240, 320, 0, 320, 240);
   }
+  const requestFrame = video.requestVideoFrameCallback?.bind(video) ?? requestAnimationFrame;
+  const cancelFrame = video.cancelVideoFrameCallback?.bind(video) ?? cancelAnimationFrame;
+  function syncWrist() {
+    if (wristFrame) cancelFrame(wristFrame);
+    wristFrame = 0;
+    if (!screen.classList.contains('reflow') || video.paused || video.ended) return;
+    wristFrame = requestFrame(function draw() {
+      drawWrist();
+      wristFrame = requestFrame(draw);
+    });
+  }
   function isFull() {
     return document.fullscreenElement === player || player.classList.contains('expanded');
   }
@@ -113,6 +124,7 @@
     if (stacked) screen.insertBefore(canvas, $('.viewframe'));
     else canvas.remove();
     drawWrist();
+    syncWrist();
     icon($('#expand'), isFull() ? 'collapse' : 'full');
     $('#expand').setAttribute('aria-label', isFull() ? 'Exit full screen' : 'Enter full screen');
   }
@@ -150,26 +162,25 @@
   ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach((event) =>
     player.addEventListener(event, activity),
   );
+  const chapters = [],
+    progress = $('#progress'),
+    timeLabel = $('#time'),
+    totalLabel = $('#total');
   function updateTime(t = video.currentTime) {
     const d = duration();
-    scr.max = d;
+    if (Number(scr.max) !== d) scr.max = d;
     scr.value = t;
-    $('#progress').style.width = 100 * clamp(t / d, 1) + '%';
-    $('#time').textContent = clock(t);
-    $('#total').textContent = clock(d);
-    scr.setAttribute('aria-valuetext', clock(t) + ' of ' + clock(d));
-    $$('.chapter').forEach((b) =>
+    progress.style.width = 100 * clamp(t / d, 1) + '%';
+    const timeText = clock(t),
+      totalText = clock(d);
+    if (scr.getAttribute('aria-valuetext') !== timeText + ' of ' + totalText) {
+      timeLabel.textContent = timeText;
+      totalLabel.textContent = totalText;
+      scr.setAttribute('aria-valuetext', timeText + ' of ' + totalText);
+    }
+    chapters.forEach((b) =>
       b.classList.toggle('current', Math.abs(Number(b.dataset.at) - t) < 1.7),
     );
-  }
-  function updateVideo() {
-    drawWrist();
-    if (!scrubbing) updateTime();
-  }
-  function tick() {
-    if (video.paused || video.ended) return;
-    if (mobile.matches || !player.classList.contains('idle')) updateVideo();
-    raf = requestAnimationFrame(tick);
   }
   function syncPlaying() {
     const running = !video.paused && !video.ended;
@@ -180,10 +191,9 @@
     );
     play.setAttribute('aria-label', running ? 'Pause' : 'Play');
     icon(play, running ? 'pause' : 'play');
-    cancelAnimationFrame(raf);
     activity();
-    if (running) tick();
-    else updateVideo();
+    syncWrist();
+    if (!running) drawWrist();
   }
   function safePlay() {
     video.playbackRate = speed;
@@ -204,7 +214,10 @@
   video.onclick = toggle;
   canvas.onclick = toggle;
   ['play', 'pause', 'ended', 'playing'].forEach((e) => video.addEventListener(e, syncPlaying));
-  ['timeupdate', 'seeked', 'loadeddata'].forEach((e) => video.addEventListener(e, updateVideo));
+  video.addEventListener('timeupdate', () => {
+    if (!scrubbing) updateTime();
+  });
+  ['seeked', 'loadeddata'].forEach((event) => video.addEventListener(event, drawWrist));
   video.addEventListener('loadedmetadata', () => {
     video.playbackRate = speed;
     if (pendingTime !== null) {
@@ -245,10 +258,14 @@
     scr.addEventListener(ev, () => {
       if (!scrubbing) return;
       scrubbing = false;
+        seek(Number(scr.value));
       if (wasRunning) safePlay();
     }),
   );
-  scr.oninput = () => seek(Number(scr.value));
+  scr.oninput = () => {
+    if (scrubbing) updateTime(Number(scr.value));
+    else seek(Number(scr.value));
+  };
   scr.onpointermove = (e) => {
     const box = scr.getBoundingClientRect();
     const f = clamp((e.clientX - box.left) / box.width, 1);
@@ -295,13 +312,15 @@
     still.onload = drawWrist;
     still.src = 'images/' + id + '.webp';
     video.poster = still.src;
-    const src = 'media/' + id + '.mp4';
+    const src = 'media/' + id + '.mp4?v=2';
+    video.preload = autoplay || !navigator.connection?.saveData ? 'auto' : 'metadata';
     $('#direct').href = src;
     if (video.getAttribute('src') !== src || video.error) {
       video.src = src;
       video.load();
     }
     $('#chapters').replaceChildren();
+    chapters.length = 0;
     $('#ticks').replaceChildren();
     task.chapters.forEach(([n, label], i) => {
       const t = n / 30 + 0.001;
@@ -320,6 +339,7 @@
         if (video.ended) video.pause();
       };
       $('#chapters').append(b);
+      chapters.push(b);
       const tick = el('i');
       tick.style.left = (100 * t) / task.duration + '%';
       $('#ticks').append(tick);
