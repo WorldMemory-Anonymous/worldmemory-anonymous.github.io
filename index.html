@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Watch WorldMemory solve four real-world manipulation tasks. Explore how a world action model learns to remember past observations while predicting what happens next."
+    />
+    <title>WorldMemory · Unifying Recall and Prediction in World Action Models</title>
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="preload" href="fonts/dm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="images/toast.webp" as="image" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="ribbons.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body id="top">
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-bread" viewBox="0 0 24 24">
+        <path
+          d="M5.1 11.5C3.3 11 2.5 9.7 2.5 8.1 2.5 5.3 5.9 3 12 3s9.5 2.3 9.5 5.1c0 1.6-.8 2.9-2.6 3.4v7A2.5 2.5 0 0 1 16.4 21H7.6a2.5 2.5 0 0 1-2.5-2.5Z"
+        />
+        <path d="M8.8 8c1.2-.7 3-.9 4.6-.6M8.9 17h6.2" />
+      </symbol>
+      <symbol id="i-die" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <g fill="currentColor" stroke="none">
+          <circle cx="8" cy="8" r="1.45" />
+          <circle cx="16" cy="8" r="1.45" />
+          <circle cx="12" cy="12" r="1.45" />
+          <circle cx="8" cy="16" r="1.45" />
+          <circle cx="16" cy="16" r="1.45" />
+        </g>
+      </symbol>
+      <symbol id="i-blocks" viewBox="0 0 24 24">
+        <path
+          d="m12 2 5 2.7v5.5l-5 2.7-5-2.7V4.7L12 2Zm0 10.9v-5.5L7 4.7m5 2.7 5-2.7M7 10.2l-5 2.7 5 2.8 5-2.8 5 2.8 5-2.8-5-2.7M2 12.9v5.5L7 21l5-2.6 5 2.6 5-2.6v-5.5M7 15.7V21m10-5.3V21m-5-8.1v5.5"
+        />
+      </symbol>
+      <symbol id="i-cups" viewBox="0 0 24 24">
+        <path
+          d="M8.6 10.8 9.4 4h5.2l.8 6.8M7.4 11h9.2M3 20l.8-6h5.4l.8 6m-8 0h9M14 20l.8-6h5.4l.8 6m-8 0h9"
+        />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path
+          d="M6.7 4.7a1 1 0 0 1 1.5-.86l12 7.3a1 1 0 0 1 0 1.72l-12 7.3a1 1 0 0 1-1.5-.86Z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <g fill="currentColor" stroke="none">
+          <rect x="5.4" y="4" width="4.5" height="16" rx="1" />
+          <rect x="14.1" y="4" width="4.5" height="16" rx="1" />
+        </g>
+      </symbol>
+      <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5" /></symbol>
+      <symbol id="i-collapse" viewBox="0 0 24 24">
+        <path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18" /></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24">
+        <rect x="2.5" y="5.5" width="13.5" height="13" rx="3.2" />
+        <path d="m16 10 5.5-3.2v10.4L16 14" />
+      </symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24">
+        <path
+          d="m3 5 3 0c4 0 8 14 12 14h3M3 19h3c4 0 8-14 12-14h3M17.7 2 21 5l-3.3 3M17.7 16 21 19l-3.3 3"
+        />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.3" />
+      </symbol>
+    </svg>
+    <a href="#demos" class="skip">Skip to the demonstrations</a>
+    <header class="bar">
+      <div class="bar-inner">
+        <a href="#top" class="brand"><img src="mark.svg" alt="" width="35" height="35" />WorldMemory</a>
+        <nav id="nav" aria-label="Project">
+          <a href="#demos" aria-current="location">Demos</a>
+          <a href="#method">Method</a>
+          <a href="#analysis">Memory test</a>
+          <a href="#results">Results</a>
+        </nav>
+        <button
+          class="nav-trigger"
+          aria-expanded="false"
+          aria-label="Open navigation"
+          aria-controls="nav"
+        >
+          <svg class="ic"><use href="#i-menu" /></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="main-title" id="demos">
+        <canvas aria-hidden="true" id="waves"></canvas>
+        <div class="headline">
+          <h1 id="main-title">
+            World<span>Memor<span>y</span></span>
+          </h1>
+          <p>Unifying Recall and Prediction <br class="phone-break" />in World Action Models</p>
+        </div>
+        <div class="demo content">
+          <div id="tasks" class="tasks" role="group" aria-label="Choose a real-world task">
+            <button data-task="toast" aria-pressed="true">
+              <svg class="ic"><use href="#i-bread" /></svg>Toast bread
+            </button>
+            <button data-task="mahjong" aria-pressed="false">
+              <svg class="ic"><use href="#i-die" /></svg>Match a tile
+            </button>
+            <button data-task="blocks" aria-pressed="false">
+              <svg class="ic"><use href="#i-blocks" /></svg>Return blocks
+            </button>
+            <button data-task="cups" aria-pressed="false">
+              <svg class="ic"><use href="#i-cups" /></svg>Sort cups
+            </button>
+          </div>
+          <div
+            class="player"
+            id="player"
+            role="group"
+            aria-label="Synchronized three-camera demonstration"
+          >
+            <div class="screen">
+              <video
+                id="demo"
+                width="960"
+                height="480"
+                preload="metadata"
+                playsinline
+                muted
+                controls
+                src="media/toast.mp4"
+                poster="images/toast.webp"
+                aria-describedby="description"
+                aria-label="Toasting bread in two batches"
+              ></video>
+              <div class="viewframe" aria-hidden="true">
+                <span class="camera wide"><svg class="ic"><use href="#i-cam" /></svg>Main camera</span>
+                <span class="camera upper">Left wrist</span>
+                <span class="camera lower">Right wrist</span>
+              </div>
+              <button id="bigPlay" class="big-play" aria-label="Play demonstration">
+                <svg class="ic"><use href="#i-play" /></svg>
+              </button>
+              <div class="media-error" hidden>
+                <p>Video could not load.</p>
+                <button id="reload">Try again</button>
+                <a href="media/toast.mp4" id="direct">Open video</a>
+              </div>
+            </div>
+            <div class="transport">
+              <button id="play" aria-label="Play" title="Play or pause">
+                <svg class="ic"><use href="#i-play" /></svg>
+              </button>
+              <span class="elapsed">
+                <span id="time">0:00</span><span class="time-gap">/</span><span id="total">1:08</span>
+              </span>
+              <div class="seek">
+                <div class="rail">
+                  <div id="progress"></div>
+                  <div id="ticks"></div>
+                </div>
+                <input
+                  id="scrub"
+                  type="range"
+                  value="0"
+                  step="0.01"
+                  min="0"
+                  max="68.33"
+                  aria-label="Playback position"
+                />
+                <output id="bubble" aria-hidden="true"></output>
+              </div>
+              <div class="rate">
+                <button
+                  id="rate"
+                  aria-expanded="false"
+                  aria-controls="rates"
+                  aria-label="Playback speed, 1 times"
+                >
+                  1×
+                </button>
+                <div id="rates" hidden role="group" aria-label="Playback speed">
+                  <button data-rate="0.5" aria-pressed="false">0.5×</button>
+                  <button data-rate="1" aria-pressed="true">1×</button>
+                  <button data-rate="1.5" aria-pressed="false">1.5×</button>
+                  <button data-rate="2" aria-pressed="false">2×</button>
+                  <button data-rate="3" aria-pressed="false">3×</button>
+                  <button data-rate="4" aria-pressed="false">4×</button>
+                </div>
+              </div>
+              <button id="expand" aria-label="Enter full screen" title="Full screen">
+                <svg class="ic"><use href="#i-full" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="film-info">
+            <div>
+              <h2 id="name" aria-live="polite">Toasting bread in two batches</h2>
+              <p id="description">
+                Once the bread is back on the plates, the scene looks much as it did at the start. The
+                robot has to remember which pair it has already toasted.
+              </p>
+            </div>
+            <button id="instruction" class="plain" aria-haspopup="dialog">
+              <svg class="ic"><use href="#i-info" /></svg>Task instruction
+            </button>
+          </div>
+          <div id="chapters" aria-label="Jump to a key moment" role="group"></div>
+        </div>
+      </section>
+      <section class="reading" id="method">
+        <div class="content">
+          <div class="kicker">Method</div>
+          <div class="two intro-copy">
+            <h2>Learning what <br />to remember</h2>
+            <p>
+              The bottle is upright again. Should the robot pour more sauce or put the cookies in the
+              microwave? The answer depends on how many times it has already poured. WorldMemory keeps a
+              record of earlier observations inside the world model itself.
+            </p>
+          </div>
+          <div class="sequence">
+            <div class="seq-top">
+              <h3>“Pour sauce twice, then put the cookies in the microwave.”</h3>
+              <div class="seg" id="pours" role="group" aria-label="Compare the decision after each pour">
+                <button data-pour="1" aria-pressed="false">First pour</button>
+                <button data-pour="2" aria-pressed="true">Second pour</button>
+              </div>
+            </div>
+            <div class="visual-seq">
+              <figure>
+                <img
+                  id="prior"
+                  src="images/recall-second-pour.webp"
+                  alt="Robot tilting the sauce bottle a second time"
+                />
+                <figcaption><span>Past</span><b id="prevLabel">Second pour</b></figcaption>
+              </figure>
+              <figure>
+                <img
+                  src="images/recall-upright.webp"
+                  alt="The arm holds the sauce bottle upright again"
+                />
+                <figcaption><span>Present</span><b>Bottle upright</b></figcaption>
+              </figure>
+              <figure>
+                <img id="next" src="images/future.webp" alt="Carrying the cookies to the microwave" />
+                <figcaption>
+                  <span>Next action</span><b id="nextLabel" aria-live="polite">Move the cookies</b>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="method-notes">
+            <div>
+              <h3>Native memory</h3>
+              <p>
+                With every observation, the World DiT updates 128 memory tokens. A learned gate controls
+                how much of each token to keep and how much to replace.
+              </p>
+            </div>
+            <div>
+              <h3>Historical recall</h3>
+              <p>
+                During training, the same transformer predicts future scenes and reconstructs clips from
+                earlier in the episode. Those clips teach it to retain events that may only matter much
+                later.
+              </p>
+            </div>
+            <div>
+              <h3>At inference</h3>
+              <p>
+                The robot uses its memory to predict what comes next and generate actions. It no longer
+                needs recall queries, and the cost of processing history per decision stays constant.
+              </p>
+            </div>
+          </div>
+          <button id="architecture" class="diagram-btn" aria-haspopup="dialog">
+            <svg class="ic"><use href="#i-full" /></svg>View model architecture
+          </button>
+        </div>
+      </section>
+      <section class="reading" id="analysis">
+        <div class="content">
+          <div class="kicker">Memory test</div>
+          <div class="two intro-copy">
+            <h2>Which lid will <br />the robot lift?</h2>
+            <p>
+              The robot has uncovered red. Green is next. In episode A, green was in the middle. In
+              episode B, it was on the right. Switch the memories between episodes while keeping every
+              other input fixed.
+            </p>
+          </div>
+          <div class="swap-controls">
+            <span>Cover Blocks <span class="muted">/ RMBench</span></span>
+            <div class="seg" role="group" id="swap" aria-label="Change incoming memories">
+              <button aria-pressed="true" data-mode="own">Original memory</button>
+              <button aria-pressed="false" data-mode="swap">
+                <svg class="ic"><use href="#i-swap" /></svg>Swap memories
+              </button>
+            </div>
+          </div>
+          <div class="swap-board">
+            <span class="col-title">Initial positions</span>
+            <span class="col-title">Current view</span>
+            <span class="col-title">Next action</span>
+            <figure>
+              <img src="images/a-initial.webp" alt="A starts with green in the middle" />
+              <span>Episode A</span>
+            </figure>
+            <figure>
+              <img src="images/a-observation.webp" alt="In A, the two remaining blocks are covered" />
+            </figure>
+            <figure>
+              <img id="out-a" src="images/a-own.webp" alt="Robot lifts the middle lid" />
+              <strong id="choice-a">Middle</strong>
+            </figure>
+            <figure>
+              <img src="images/b-initial.webp" alt="B starts with green on the right" />
+              <span>Episode B</span>
+            </figure>
+            <figure>
+              <img src="images/b-observation.webp" alt="In B, the two remaining blocks are covered" />
+            </figure>
+            <figure>
+              <img id="out-b" src="images/b-own.webp" alt="Robot lifts the right lid" />
+              <strong id="choice-b">Right</strong>
+            </figure>
+          </div>
+          <p id="explanation" aria-live="polite">
+            With its own memory, the robot lifts the correct lid in both episodes and finds green.
+          </p>
+        </div>
+      </section>
+      <section class="reading evidence" id="results">
+        <div class="content">
+          <div class="kicker">Results</div>
+          <div class="result-top">
+            <h2>Task success</h2>
+            <div class="seg" id="benchmarks" role="group" aria-label="Choose an evaluation">
+              <button data-bench="real" aria-pressed="true">Real world</button>
+              <button data-bench="rmb" aria-pressed="false">RMBench</button>
+              <button data-bench="arena" aria-pressed="false">RoboMemArena</button>
+            </div>
+          </div>
+          <div id="scores" aria-live="polite"></div>
+          <div class="data-table" tabindex="0" role="region" aria-label="Evaluation results">
+            <table id="table"></table>
+          </div>
+          <p class="note" id="protocol"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="content">
+        <a href="#top" class="brand"><img src="mark.svg" width="31" height="31" alt="" />WorldMemory</a>
+        <span>Anonymous authors</span>
+      </div>
+    </footer>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <div class="dialog-head">
+        <h2 id="modal-title">Task instruction</h2>
+        <button id="close" aria-label="Close dialog">
+          <svg class="ic"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div id="dialog-content"></div>
+    </dialog>
+  </body>
+</html>
