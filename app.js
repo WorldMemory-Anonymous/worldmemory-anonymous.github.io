@@ -89,6 +89,7 @@
     Number.isFinite(video.duration) && video.duration > 0 ? video.duration : tasks[current].duration;
   video.controls = false;
   video.muted = true;
+  let useAV1 = Boolean(video.canPlayType('video/mp4; codecs="av01.0.04M.08"'));
   player.classList.add('enhanced');
 
   const canvas = document.createElement('canvas');
@@ -227,10 +228,17 @@
     updateTime();
   });
   video.addEventListener('error', () => {
-    if (video.error) {
-      $('.media-error').hidden = false;
-      $('#bigPlay').hidden = true;
+    if (!video.error) return;
+    if (useAV1) {
+      useAV1 = false;
+      const resume = play.getAttribute('aria-label') === 'Pause';
+      pendingTime ??= video.currentTime;
+      video.src = $('#direct').href;
+      if (resume) safePlay();
+      return;
     }
+    $('.media-error').hidden = false;
+    $('#bigPlay').hidden = true;
   });
   $('#reload').onclick = () => {
     loadTask(current, true);
@@ -258,7 +266,7 @@
     scr.addEventListener(ev, () => {
       if (!scrubbing) return;
       scrubbing = false;
-        seek(Number(scr.value));
+      seek(Number(scr.value));
       if (wasRunning) safePlay();
     }),
   );
@@ -312,13 +320,11 @@
     still.onload = drawWrist;
     still.src = 'images/' + id + '.webp';
     video.poster = still.src;
-    const src = 'media/' + id + '.mp4?v=2';
+    const fallback = 'media/' + id + '.mp4?v=2';
+    const src = useAV1 ? 'media/' + id + '.av1.mp4' : fallback;
+    $('#direct').href = fallback;
+    if (video.getAttribute('src') !== src || video.error) video.src = src;
     video.preload = autoplay || !navigator.connection?.saveData ? 'auto' : 'metadata';
-    $('#direct').href = src;
-    if (video.getAttribute('src') !== src || video.error) {
-      video.src = src;
-      video.load();
-    }
     $('#chapters').replaceChildren();
     chapters.length = 0;
     $('#ticks').replaceChildren();
@@ -328,6 +334,7 @@
       b.dataset.at = t;
       b.setAttribute('aria-label', label + ' at ' + t.toFixed(1) + ' seconds');
       const img = el('img');
+      img.fetchPriority = 'low';
       img.src = 'images/' + id + '-' + i + '.webp';
       img.alt = '';
       img.loading = 'lazy';
