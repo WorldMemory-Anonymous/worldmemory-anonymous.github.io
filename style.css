@@ -231,14 +231,6 @@ h1 em {
   letter-spacing: -0.027em;
   margin-top: 5px;
 }
-.pitch {
-  max-width: 41em;
-  margin: 20px auto 0;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.55;
-  text-wrap: balance;
-}
 
 .links {
   gap: 12px;
@@ -1623,13 +1615,6 @@ dialog::backdrop {
     display: block;
   }
 
-  .pitch {
-    text-align: center;
-    max-width: 26em;
-    margin-top: 16px;
-    line-height: 1.48;
-    font-size: 14px;
-  }
   .links {
     margin-top: 19px;
     gap: 9px;
