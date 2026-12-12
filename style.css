@@ -194,16 +194,9 @@ footer a:last-child:hover {
 .code {
   background: var(--ink);
   color: white;
-  height: 40px;
-  font-size: 14px;
-  padding: 0 16px;
 }
 .code:hover {
   background: #303b51;
-}
-.code .ic:first-child {
-  width: 18px;
-  height: 18px;
 }
 .hero {
   text-align: center;
@@ -1554,9 +1547,6 @@ dialog::backdrop {
   .bar {
     gap: 12px;
   }
-  .code {
-    margin-left: auto;
-  }
   .nav-trigger {
     display: flex !important;
   }
@@ -1616,20 +1606,6 @@ dialog::backdrop {
   .brand img {
     width: 29px;
     height: 29px;
-  }
-  .code {
-    font-size: 12px;
-    height: 34px;
-    padding: 0 11px;
-    gap: 6px;
-    border-radius: 7px;
-  }
-  .code .ic:first-child {
-    width: 15px;
-    height: 15px;
-  }
-  .code .ext {
-    display: none;
   }
   .hero {
     padding: 42px 0 36px;
@@ -1963,6 +1939,23 @@ dialog::backdrop {
     font-size: 11px;
   }
 }
+@media (max-width: 475px) {
+  .links {
+    gap: 7px;
+  }
+  .links .btn {
+    font-size: 12.5px;
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .links .ic:not(.ext) {
+    width: 15px;
+    height: 15px;
+  }
+  .links .ext {
+    display: none;
+  }
+}
 @media (max-width: 389px) {
   :root {
     --width: calc(100% - 30px);
@@ -1975,13 +1968,10 @@ dialog::backdrop {
     width: 25px;
     height: 25px;
   }
-  .code {
-    padding-inline: 9px;
-    font-size: 11px;
-  }
   .links .btn {
     height: 38px;
     font-size: 12px;
+    padding-inline: 8px;
   }
 
   .film h2 {
@@ -2016,6 +2006,20 @@ dialog::backdrop {
   }
   [data-bench='real'] thead th {
     font-size: 10px;
+  }
+}
+@media (max-width: 359px) {
+  .links {
+    gap: 5px;
+  }
+  .links .btn {
+    padding-inline: 6px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .links .ic:not(.ext) {
+    width: 13px;
+    height: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
