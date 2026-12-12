@@ -4,7 +4,7 @@
   const tasks = {
     toast: {
       title: 'Toasting bread in two batches',
-      desc: 'Once the bread is back on the plates, the scene looks much as it did at the start. The robot has to remember which pair it has already toasted.',
+      desc: 'After the first two slices go back on their plates, the table looks the same. The robot must remember which pair still needs toasting.',
       text: 'Load the two slices from the left plates into the toaster, one per slot. Press the lever down and return one slice to each left plate. Repeat with the two slices on the right.',
       duration: 68.33333333333333,
       chapters: [
@@ -15,7 +15,7 @@
       ],
     },
     mahjong: {
-      title: 'Matching a mahjong tile to a die roll',
+      title: 'Matching a tile to a die roll',
       desc: 'The robot sees the die only briefly. With the cup back in place, it must pick the tile with the same number of dots.',
       text: 'Lift the black dice cup, remember the number on the top face of the die, and cover it again. With the die hidden, choose the mahjong tile with the matching number of dots from the six tiles. Place it face up on the right side of the wooden board. Lift the cup again and set it aside so the die and the chosen tile are both visible.',
       duration: 35.7,
@@ -27,7 +27,7 @@
       ],
     },
     blocks: {
-      title: 'Returning blocks to their original positions',
+      title: 'Returning blocks to their original spots',
       desc: 'The colored cards tell the robot where to place each block, but only its memory can tell it which cup each block came from.',
       text: 'Lift the three upside-down cups one at a time from left to right. As you uncover each block, remember where it was and place it on the card of the same color. Once all three blocks are on their cards, return the red, green, and blue blocks in that order to their original spots. Cover each block with its original cup before moving on to the next.',
       duration: 72.26666666666667,
@@ -65,7 +65,6 @@
     );
   }
   const icon = (btn, id) => btn.querySelector('use').setAttribute('href', '#i-' + id);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 620px)');
   const video = $('#demo'),
     player = $('#player'),
@@ -85,11 +84,333 @@
     wristFrame = 0,
     timer,
     shouldResume = false;
-  const duration = () =>
-    Number.isFinite(video.duration) && video.duration > 0 ? video.duration : tasks[current].duration;
+  const duration = () => tasks[current].duration;
   video.controls = false;
   video.muted = true;
-  let useAV1 = Boolean(video.canPlayType('video/mp4; codecs="av01.0.04M.08"'));
+  const cinema = $('#cinema');
+  const quality = $('#quality');
+  const codecs = { av1: 'video/mp4; codecs="av01.0.04M.08"', avc: 'video/mp4; codecs="avc1.64001F"' };
+  const chunks = {
+    toast: {
+      av1: {
+        low: [
+          747, 75150, 170836, 258001, 329058, 415186, 495353, 568807, 658489, 729838, 807221, 896990,
+          970407, 1055594, 1132425, 1206906, 1290442, 1367793, 1378458,
+        ],
+        high: [
+          731, 345201, 724480, 1056363, 1375251, 1728279, 2062131, 2390952, 2743348, 3059339, 3400328,
+          3746078, 4079574, 4420374, 4755292, 5083118, 5418865, 5754132, 5787495,
+        ],
+      },
+      avc: {
+        low: [
+          745, 48164, 131575, 242556, 336463, 451294, 549876, 649603, 745251, 822753, 869923, 964504,
+          1065830, 1183047, 1271357, 1369717, 1481635, 1538858, 1546845,
+        ],
+        high: [
+          745, 398706, 913745, 1547591, 2116631, 2791986, 3407071, 4033323, 4636131, 5184568, 5622679,
+          6240257, 6881992, 7583273, 8184937, 8852904, 9543452, 10054798, 10119169,
+        ],
+      },
+    },
+    mahjong: {
+      av1: {
+        low: [747, 69459, 168220, 251811, 331668, 412419, 485834, 568609, 649349, 715603],
+        high: [731, 340911, 724131, 1041554, 1379677, 1722759, 2045815, 2391726, 2720916, 3037624],
+      },
+      avc: {
+        low: [745, 64170, 172977, 269266, 361280, 472923, 580621, 648678, 753172, 813428],
+        high: [745, 468607, 1052804, 1657950, 2241882, 2926627, 3612528, 4155671, 4801516, 5302204],
+      },
+    },
+    blocks: {
+      av1: {
+        low: [
+          747, 78107, 173543, 253623, 334917, 414725, 490770, 571452, 650190, 731123, 796749, 887476,
+          970477, 1050007, 1128734, 1208390, 1288078, 1366896, 1439658, 1456004,
+        ],
+        high: [
+          731, 347300, 722508, 1052390, 1389187, 1728896, 2057655, 2398319, 2729638, 3066346, 3377110,
+          3739112, 4075713, 4419049, 4746743, 5084132, 5414971, 5748671, 6076143, 6135823,
+        ],
+      },
+      avc: {
+        low: [
+          745, 60056, 152356, 261299, 384486, 495598, 594021, 654580, 752302, 838301, 881853, 969548,
+          1081034, 1191533, 1287142, 1385142, 1455986, 1546250, 1606638, 1618399,
+        ],
+        high: [
+          745, 455324, 988948, 1651342, 2310671, 3002740, 3644673, 4145845, 4776921, 5373716, 5808987,
+          6380849, 7019395, 7681817, 8292323, 8924547, 9458982, 10092835, 10610467, 10680726,
+        ],
+      },
+    },
+    cups: {
+      av1: {
+        low: [
+          747, 75133, 169944, 253436, 332108, 402827, 491432, 570353, 652043, 733285, 810903, 892859,
+          970783, 1046762, 1130950, 1208610, 1270456,
+        ],
+        high: [
+          731, 342483, 717812, 1047603, 1389766, 1712539, 2054311, 2386825, 2732435, 3071509, 3400155,
+          3748221, 4082158, 4413212, 4751724, 5081002, 5363815,
+        ],
+      },
+      avc: {
+        low: [
+          745, 48034, 134804, 245983, 367710, 445196, 524498, 627947, 735001, 797344, 884435, 1017549,
+          1125401, 1198061, 1289181, 1393434, 1436884,
+        ],
+        high: [
+          745, 400739, 911069, 1549429, 2238076, 2806583, 3341041, 3976979, 4622147, 5119091, 5701196,
+          6469007, 7172027, 7725620, 8331377, 8994247, 9363707,
+        ],
+      },
+    },
+  };
+  const net = navigator.connection;
+  const av1 = Boolean(video.canPlayType(codecs.av1));
+  const motion = $('#motion');
+  const reels = $$('.clip video');
+  let animate =
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    !net?.saveData &&
+    !/2g/.test(net?.effectiveType || '');
+  if (net?.downlink && net.downlink < 0.65) animate = false;
+  let galleryVisible = false;
+  let session;
+  let bandwidth = 0;
+
+  function preview(v) {
+    if (!v.src) {
+      const key = v.closest('.reel').dataset.task;
+      const base = 'teasers/' + key + '.clip';
+      v.muted = true;
+      v.onerror = () => {
+        if (!v.src.endsWith('av1.mp4')) return;
+        v.src = base + '.mp4';
+        refreshGallery();
+      };
+      v.src = base + (av1 ? 'av1' : '') + '.mp4';
+    }
+    v.play().catch(() => {});
+  }
+  function refreshGallery() {
+    const active = animate && galleryVisible && !document.hidden && !cinema.open && !info.open;
+    const label = animate ? 'Pause previews' : 'Play previews';
+    motion.setAttribute('aria-label', label);
+    motion.querySelector('span').textContent = label;
+    icon(motion, animate ? 'pause' : 'play');
+    for (const v of reels) {
+      if (active) preview(v);
+      else {
+        v.pause();
+        if (
+          cinema.open &&
+          v.src &&
+          v.networkState === v.NETWORK_LOADING &&
+          v.readyState < v.HAVE_ENOUGH_DATA
+        ) {
+          v.removeAttribute('src');
+          v.load();
+        }
+      }
+    }
+  }
+  motion.onclick = () => {
+    animate = !animate;
+    refreshGallery();
+  };
+  new IntersectionObserver(([entry]) => {
+    galleryVisible = entry.isIntersecting;
+    refreshGallery();
+  }).observe($('.reels'));
+
+  function knownSpeed() {
+    if (bandwidth) return bandwidth;
+    const transfers = performance
+      .getEntriesByType('resource')
+      .filter(
+        (e) =>
+          e.transferSize > 20000 && e.responseEnd > e.responseStart && e.name.startsWith(location.origin),
+      )
+      .map((e) => (e.transferSize * 8) / Math.max(1, e.duration) / 1000);
+    return transfers.length ? Math.max(...transfers) : net?.downlink || 0;
+  }
+  function stopMedia() {
+    session?.stop();
+    session = null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    player.classList.remove('loading');
+  }
+  function progressive(t = 0, resume = true) {
+    session?.stop();
+    session = null;
+    $('.quality').hidden = true;
+    pendingTime = t;
+    video.src = $('#direct').href;
+    if (resume) safePlay();
+  }
+  function startMedia(key) {
+    const codec =
+      window.MediaSource && Object.keys(codecs).find((c) => MediaSource.isTypeSupported(codecs[c]));
+    if (!codec || location.protocol === 'file:') return progressive();
+    $('.quality').hidden = false;
+    const media = new MediaSource();
+    const src = URL.createObjectURL(media);
+    const length = tasks[key].duration;
+    const tracks = chunks[key][codec];
+    const max = tracks.low.length - 1;
+    const life = new AbortController();
+    const opts = { signal: life.signal };
+    const headers = {};
+    const loaded = new Map();
+    let buffer,
+      currentTrack,
+      request,
+      busy = false,
+      forceLow = false;
+    let speedEstimate = knownSpeed();
+    const segment = () => Math.max(0, Math.min(max - 1, Math.floor(video.currentTime / 4)));
+    const fallback = () => {
+      if (!life.signal.aborted) progressive(pendingTime ?? video.currentTime, !video.paused || video.error);
+    };
+    function choose(index) {
+      if (quality.value !== 'auto') return quality.value;
+      if (forceLow || net?.saveData) return 'low';
+      const cost = ((tracks.high[index + 1] - tracks.high[index]) * 8) / 1e6;
+      return speedEstimate > Math.max(1.2, cost * speed * 0.37) ? 'high' : 'low';
+    }
+    function append(bytes) {
+      return new Promise((resolve) => {
+        buffer.addEventListener('updateend', resolve, { once: true });
+        buffer.appendBuffer(bytes);
+      });
+    }
+    async function pump() {
+      if (busy || life.signal.aborted || !buffer || buffer.updating || media.readyState === 'closed')
+        return;
+      const here = segment();
+      let index = here;
+      while (loaded.has(index)) index++;
+      if (index >= max) {
+        if (media.readyState === 'open') media.endOfStream();
+        return;
+      }
+      if (index > here + (video.paused ? 1 : Math.max(3, Math.ceil(speed * 3)))) return;
+      const track = choose(index);
+      const points = tracks[track];
+      const needHeader = !headers[track] && index !== 0;
+      const start = index || headers[track] ? points[index] : 0;
+      const prime =
+        index === 0 && !loaded.size && codec === 'avc' && track === 'low' && speedEstimate < 0.4;
+      const end = points[index + (prime ? 2 : 1)];
+      busy = true;
+      const pending = new AbortController();
+      request = { index, pending };
+      let slow = false,
+        timeout;
+      async function range(first, last) {
+        const response = await fetch('stream/' + key + '.' + codec + track + '.mp4', {
+          signal: pending.signal,
+          priority: 'high',
+          headers: { Range: 'bytes=' + first + '-' + (last - 1) },
+        });
+        if (response.status !== 206) throw new Error('Range unavailable');
+        const total = last - first;
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length !== total) throw new Error('Incomplete range');
+        return bytes;
+      }
+      try {
+        const then = performance.now();
+        if (quality.value === 'auto' && track === 'high') {
+          const ahead = Math.max(0, index * 4 - video.currentTime) / speed;
+          timeout = setTimeout(
+            () => {
+              slow = true;
+              pending.abort();
+            },
+            Math.max(1250, Math.min(4200, ahead * 500)),
+          );
+        }
+        if (needHeader) headers[track] = await range(0, points[0]);
+        const data = await range(start, end);
+        clearTimeout(timeout);
+        const elapsed = Math.max(1, performance.now() - then);
+        const measured = (data.length * 8) / elapsed / 1000;
+        speedEstimate = bandwidth = speedEstimate
+          ? Math.min(measured, 0.35 * speedEstimate + 0.65 * measured)
+          : measured;
+        if (life.signal.aborted) return;
+        if (start === 0) headers[track] = data.slice(0, points[0]);
+        if (start !== 0 && currentTrack !== track) await append(headers[track]);
+        if (life.signal.aborted) return;
+        await append(data);
+        currentTrack = track;
+        loaded.set(index, track);
+        if (prime) loaded.set(1, track);
+        forceLow = false;
+      } catch (error) {
+        if (slow) {
+          forceLow = true;
+          speedEstimate = 0;
+        } else if (!pending.signal.aborted) {
+          fallback();
+          return;
+        }
+      } finally {
+        clearTimeout(timeout);
+        busy = false;
+        request = null;
+      }
+      if (!life.signal.aborted) pump();
+    }
+    function jump() {
+      if (request && !loaded.has(segment()) && request.index !== segment()) request.pending.abort();
+      pump();
+    }
+    media.addEventListener(
+      'sourceopen',
+      () => {
+        try {
+          buffer = media.addSourceBuffer(codecs[codec]);
+          media.duration = length;
+          buffer.addEventListener('error', fallback, opts);
+          pump();
+        } catch {
+          fallback();
+        }
+      },
+      { once: true, signal: life.signal },
+    );
+    video.addEventListener('seeking', jump, opts);
+    for (const event of ['timeupdate', 'play', 'ratechange']) video.addEventListener(event, pump, opts);
+    quality.addEventListener(
+      'change',
+      () => {
+        const next = segment() + 1;
+        for (const index of loaded.keys())
+          if (index >= next && loaded.get(index) !== choose(index)) loaded.delete(index);
+        if (request && request.index >= next) request.pending.abort();
+        pump();
+      },
+      opts,
+    );
+    session = {
+      fallback,
+      stop() {
+        life.abort();
+        request?.pending.abort();
+        URL.revokeObjectURL(src);
+      },
+    };
+    video.src = src;
+    safePlay();
+  }
+
   player.classList.add('enhanced');
 
   const canvas = document.createElement('canvas');
@@ -102,8 +423,10 @@
     if (!screen.classList.contains('reflow')) return;
     const source = video.readyState >= 2 && (video.currentTime > 0 || !video.paused) ? video : still;
     if (!source || (source === still && !still.naturalWidth)) return;
-    ctx.drawImage(source, 640, 0, 320, 240, 0, 0, 320, 240);
-    ctx.drawImage(source, 640, 240, 320, 240, 320, 0, 320, 240);
+    const w = (source.videoWidth || source.naturalWidth) / 3;
+    const h = (source.videoHeight || source.naturalHeight) / 2;
+    ctx.drawImage(source, w * 2, 0, w, h, 0, 0, 320, 240);
+    ctx.drawImage(source, w * 2, h, w, h, 320, 0, 320, 240);
   }
   const requestFrame = video.requestVideoFrameCallback?.bind(video) ?? requestAnimationFrame;
   const cancelFrame = video.cancelVideoFrameCallback?.bind(video) ?? cancelAnimationFrame;
@@ -157,8 +480,7 @@
   function activity() {
     player.classList.remove('idle');
     clearTimeout(timer);
-    if (!video.paused && $('#rates').hidden)
-      timer = setTimeout(() => player.classList.add('idle'), 2900);
+    if (!video.paused && $('#rates').hidden) timer = setTimeout(() => player.classList.add('idle'), 2900);
   }
   ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach((event) =>
     player.addEventListener(event, activity),
@@ -172,30 +494,31 @@
     if (Number(scr.max) !== d) scr.max = d;
     scr.value = t;
     progress.style.width = 100 * clamp(t / d, 1) + '%';
-    const timeText = clock(t),
-      totalText = clock(d);
+    const timeText = clock(t >= d - 0.001 ? Math.round(d) : t),
+      totalText = clock(Math.round(d));
     if (scr.getAttribute('aria-valuetext') !== timeText + ' of ' + totalText) {
       timeLabel.textContent = timeText;
       totalLabel.textContent = totalText;
       scr.setAttribute('aria-valuetext', timeText + ' of ' + totalText);
     }
-    chapters.forEach((b) =>
-      b.classList.toggle('current', Math.abs(Number(b.dataset.at) - t) < 1.7),
-    );
+    chapters.forEach((b) => b.classList.toggle('current', Math.abs(Number(b.dataset.at) - t) < 1.7));
   }
   function syncPlaying() {
     const running = !video.paused && !video.ended;
     player.classList.toggle('playing', running);
-    $('#bigPlay').setAttribute(
-      'aria-label',
-      video.ended ? 'Replay demonstration' : 'Play demonstration',
-    );
+    $('#bigPlay').setAttribute('aria-label', video.ended ? 'Replay demonstration' : 'Play demonstration');
     play.setAttribute('aria-label', running ? 'Pause' : 'Play');
     icon(play, running ? 'pause' : 'play');
     activity();
     syncWrist();
     if (!running) drawWrist();
   }
+  for (const e of ['waiting', 'loadstart'])
+    video.addEventListener(e, () => {
+      if (cinema.open && !video.paused) player.classList.add('loading');
+    });
+  for (const e of ['playing', 'pause', 'ended'])
+    video.addEventListener(e, () => player.classList.remove('loading'));
   function safePlay() {
     video.playbackRate = speed;
     video.play().catch((err) => {
@@ -228,20 +551,17 @@
     updateTime();
   });
   video.addEventListener('error', () => {
-    if (!video.error) return;
-    if (useAV1) {
-      useAV1 = false;
-      const resume = play.getAttribute('aria-label') === 'Pause';
-      pendingTime ??= video.currentTime;
-      video.src = $('#direct').href;
-      if (resume) safePlay();
+    if (!video.error || !cinema.open) return;
+    if (session) {
+      session.fallback();
       return;
     }
+    player.classList.remove('loading');
     $('.media-error').hidden = false;
     $('#bigPlay').hidden = true;
   });
   $('#reload').onclick = () => {
-    loadTask(current, true);
+    loadTask(current);
   };
   function seek(t) {
     t = clamp(t, duration());
@@ -249,7 +569,7 @@
     else {
       pendingTime = t;
       video.preload = 'auto';
-      if (video.networkState === 0) video.load();
+      if (!session && video.networkState === 0) video.load();
     }
     updateTime(t);
     activity();
@@ -303,7 +623,10 @@
         activity();
       }),
   );
-  function loadTask(id, autoplay) {
+  function loadTask(id) {
+    stopMedia();
+    closeRates();
+    $('.cinema-body').scrollTop = 0;
     current = id;
     const task = tasks[id];
     pendingTime = null;
@@ -312,19 +635,17 @@
     $('.media-error').hidden = true;
     $('#bigPlay').hidden = false;
     video.pause();
-    press('#tasks', 'task', id);
+    const index = Object.keys(tasks).indexOf(id) + 1;
+    $('#counter').textContent = 'Task 0' + index + ' / 04';
     $('#name').textContent = task.title;
     $('#description').textContent = task.desc;
     video.setAttribute('aria-label', task.title);
     still = new Image();
+    still.fetchPriority = 'low';
     still.onload = drawWrist;
-    still.src = 'images/' + id + '.webp';
+    still.src = 'images/' + id + '.webp?v=4';
     video.poster = still.src;
-    const fallback = 'media/' + id + '.mp4?v=2';
-    const src = useAV1 ? 'media/' + id + '.av1.mp4' : fallback;
-    $('#direct').href = fallback;
-    if (video.getAttribute('src') !== src || video.error) video.src = src;
-    video.preload = autoplay || !navigator.connection?.saveData ? 'auto' : 'metadata';
+    $('#direct').href = 'media/' + id + '.mp4';
     $('#chapters').replaceChildren();
     chapters.length = 0;
     $('#ticks').replaceChildren();
@@ -335,15 +656,15 @@
       b.setAttribute('aria-label', label + ' at ' + t.toFixed(1) + ' seconds');
       const img = el('img');
       img.fetchPriority = 'low';
-      img.src = 'images/' + id + '-' + i + '.webp';
+      img.src = 'images/' + id + '-' + i + '.webp?v=4';
       img.alt = '';
       img.loading = 'lazy';
       const cap = el('span');
-      cap.append(el('b', label), el('small', clock(t) + '.' + ((n % 30) / 30).toFixed(1).slice(-1)));
+      cap.append(el('b', label), el('small', clock(t)));
       b.append(img, cap);
       b.onclick = () => {
         seek(t);
-        if (video.ended) video.pause();
+        safePlay();
       };
       $('#chapters').append(b);
       chapters.push(b);
@@ -354,25 +675,45 @@
     resizeFilm();
     updateTime(0);
     syncPlaying();
-    if (autoplay) safePlay();
+    startMedia(id);
   }
-  $$('[data-task]').forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        if (btn.dataset.task === current) {
-          if (video.paused) safePlay();
-          return;
-        }
-        loadTask(btn.dataset.task, true);
-      }),
-  );
-  loadTask(
-    current,
-    !reduced.matches &&
-      !navigator.connection?.saveData &&
-      (!location.hash || ['#demos', '#top'].includes(location.hash)),
-  );
+  $$('.reel').forEach((btn) => {
+    btn.onclick = () => {
+      cinema.showModal();
+      refreshGallery();
+      loadTask(btn.dataset.task);
+    };
+  });
+  function switchTask(by) {
+    const ids = Object.keys(tasks);
+    loadTask(ids[(ids.indexOf(current) + by + ids.length) % ids.length]);
+  }
+  $('#back').onclick = () => switchTask(-1);
+  $('#nextTask').onclick = () => switchTask(1);
+  $('#exit').onclick = () => cinema.close();
+  cinema.addEventListener('click', (e) => {
+    const box = cinema.getBoundingClientRect();
+    if (
+      e.target === cinema &&
+      (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+    )
+      cinema.close();
+  });
+  cinema.addEventListener('close', () => {
+    shouldResume = false;
+    stopMedia();
+    player.classList.remove('expanded');
+    clearTimeout(timer);
+    refreshGallery();
+  });
+  $$('[data-panel]').forEach((button) => {
+    button.onclick = () => {
+      const panel = document.getElementById(button.dataset.panel);
+      show(panel.dataset.title, panel.content.cloneNode(true), false);
+    };
+  });
   function autoVisibility(hidden) {
+    if (!cinema.open) return;
     if (hidden) {
       if (!video.paused) {
         shouldResume = true;
@@ -383,19 +724,23 @@
       safePlay();
     }
   }
-  let onScreen = true;
+  let onScreen = false;
   const playerObserver = new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
     if (!isFull()) autoVisibility(!onScreen);
   });
   playerObserver.observe(player);
-  document.addEventListener('visibilitychange', () => autoVisibility(document.hidden || !onScreen));
+  document.addEventListener('visibilitychange', () => {
+    refreshGallery();
+    autoVisibility(document.hidden || !onScreen);
+  });
   function show(title, content, wide) {
     autoVisibility(true);
     $('#modal-title').textContent = title;
     info.classList.toggle('wide-modal', wide);
     body.replaceChildren(content);
     info.showModal();
+    refreshGallery();
   }
   $('#instruction').onclick = () => show('Task instruction', el('p', tasks[current].text), false);
   $('#architecture').onclick = () => {
@@ -403,9 +748,24 @@
     im.src = 'images/architecture.webp';
     im.alt =
       'World DiT, Action DiT, recurrent memory updates, historical sampling, and training and inference attention masks.';
+    im.tabIndex = 0;
+    im.title = 'Zoom in or out';
+    im.onclick = () => {
+      im.classList.toggle('magnified');
+      body.scrollTo(0, 0);
+    };
+    im.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        im.click();
+      }
+    };
     show('WorldMemory architecture', im, true);
   };
-  info.addEventListener('close', () => autoVisibility(!onScreen));
+  info.addEventListener('close', () => {
+    refreshGallery();
+    autoVisibility(!onScreen);
+  });
   $('#close').onclick = () => info.close();
   info.addEventListener('click', (e) => {
     if (e.target === info) {
@@ -425,9 +785,7 @@
           ? 'Robot pouring sauce for the first time'
           : 'Robot pouring sauce a second time';
         $('#next').src = 'images/' + (first ? 'recall-second-pour' : 'future') + '.webp';
-        $('#next').alt = first
-          ? 'Robot tilting the bottle again'
-          : 'Carrying the cookies to the microwave';
+        $('#next').alt = first ? 'Robot tilting the bottle again' : 'Carrying the cookies to the microwave';
         $('#nextLabel').textContent = first ? 'Pour again' : 'Move the cookies';
       }),
   );
@@ -439,6 +797,8 @@
         press('#swap', 'mode', mode);
         $('.swap-board').classList.toggle('swapped', swapped);
         ['a', 'b'].forEach((k) => {
+          const donor = swapped ? (k === 'a' ? 'B' : 'A') : k.toUpperCase();
+          $('#from-' + k).textContent = 'Memory ' + donor;
           const lid = (k === 'a') === swapped ? 'Right' : 'Middle';
           $('#out-' + k).src = 'images/' + k + '-' + mode + '.webp';
           $('#out-' + k).alt = 'Robot lifts the ' + lid.toLowerCase() + ' lid';
@@ -452,7 +812,7 @@
   const datasets = {
     real: {
       description:
-        'Mean success across four real-world tasks. WorldMemory completed 85 of 120 trials, 30 percentage points ahead of the strongest baseline.',
+        'WorldMemory succeeded in 85 of 120 trials, 30 percentage points ahead of the strongest baseline.',
       columns: ['Method', 'Bread', 'Mahjong', 'Blocks', 'Cups', 'Mean'],
       rows: [
         ['WorldMemory', 86.67, 60, 63.33, 73.33, 70.83],
@@ -463,8 +823,7 @@
       note: 'Each policy ran 30 trials per task on a dual-arm robot. All values are success rates (%).',
     },
     rmb: {
-      description:
-        'Task success on RMBench, where robots must use information that has disappeared from view. WorldMemory leads MemoryWAM by 3.67 percentage points.',
+      description: 'WorldMemory completed 780 of 900 episodes, 3.67 percentage points ahead of MemoryWAM.',
       columns: ['Method', 'Success'],
       rows: [
         ['WorldMemory', 86.67],
@@ -483,7 +842,7 @@
     },
     arena: {
       description:
-        'Full-task success on RoboMemArena, a simulated kitchen benchmark. WorldMemory completes 90.83% of task stages on average.',
+        'WorldMemory completed 1,072 of 1,300 kitchen tasks, with an average stage completion rate of 90.83%.',
       columns: ['Method', 'Full task', 'Stages'],
       rows: [
         ['WorldMemory', 82.46, 90.83],
@@ -505,6 +864,7 @@
     const group = datasets[id];
     press('#benchmarks', 'bench', id);
     $('#scores').replaceChildren(
+      el('span', id === 'real' ? 'Mean success' : 'Task success', 'eyebrow'),
       el('b', group.rows[0][id === 'real' ? 5 : 1].toFixed(2) + '%'),
       el('p', group.description),
     );
@@ -531,7 +891,9 @@
       if (parts[1]) th.append(el('small', parts[1]));
       if (!i) tr.className = 'ours';
       numbers.forEach((score) => {
-        tr.insertCell().textContent = score.toFixed(2);
+        const cell = tr.insertCell();
+        cell.textContent = score.toFixed(2);
+        if (id !== 'real') cell.style.setProperty('--ratio', score / 100);
       });
     });
     $('#protocol').textContent = group.note;
@@ -548,12 +910,12 @@
   $('.nav-trigger').onclick = () => navOpen(!$('#nav').classList.contains('open'));
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.rate')) closeRates();
-    if (!e.target.closest('.nav-trigger')) navOpen(false);
+    if (!e.target.closest('.nav-trigger') && $('#nav').classList.contains('open')) navOpen(false);
   });
   const anchors = $$('nav a');
   function activeNav() {
-    let active = anchors[0];
-    for (const a of anchors) if ($(a.hash).getBoundingClientRect().top <= 130) active = a;
+    let active;
+    for (const a of anchors) if ($(a.hash).getBoundingClientRect().top <= 155) active = a;
     if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 6)
       active = anchors.at(-1);
     for (const a of anchors)
@@ -564,12 +926,14 @@
   activeNav();
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (!$('#rates').hidden || player.classList.contains('expanded')) e.preventDefault();
       navOpen(false);
       closeRates();
       if (player.classList.contains('expanded')) fullscreen();
       return;
     }
     if (
+      !cinema.open ||
       !onScreen ||
       info.open ||
       e.metaKey ||
