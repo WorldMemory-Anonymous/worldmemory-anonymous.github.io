@@ -8,15 +8,15 @@
     <title>WorldMemory · Unifying Recall and Prediction in World Action Models</title>
     <meta
       name="description"
-      content="A world action model with native memory. Watch a robot work through four real-world tasks, swap memories between episodes, and explore the results."
+      content="WorldMemory learns to recall past observations and predict future scenes from a single world state. Explore four real-world robot demonstrations and a memory swap experiment."
     />
     <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />
     <link rel="icon" type="image/svg+xml" href="mark.svg?v=4" />
     <link rel="preload" href="fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/dm.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=6" />
-    <script defer src="app.js?v=4"></script>
+    <link rel="stylesheet" href="style.css?v=7" />
+    <script defer src="app.js?v=5"></script>
   </head>
   <body id="top">
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -62,6 +62,7 @@
           <a href="#demos">Demos</a>
           <a href="#method">Method</a>
           <a href="#analysis">Memory swap</a>
+          <a href="#horizon">Temporal mismatch</a>
           <a href="#results">Results</a>
         </nav>
         <button class="nav-trigger" aria-label="Open navigation" aria-controls="nav" aria-expanded="false">
@@ -323,13 +324,14 @@
               </h2>
             </div>
             <p class="lead">
-              The bottle is upright. Should the robot pour again or move the cookies to the microwave? The
-              view alone can’t tell it how many times it has poured.
+              After each pour, the robot brings the bottle upright. It can predict that motion even if it
+              has lost count. A moment later, the count determines whether to pour again or move the
+              cookies.
             </p>
           </div>
           <div class="sequence">
             <div class="section-top">
-              <h3>“Pour sauce twice, then put the cookies in the microwave.”</h3>
+              <h3>“Pour sauce over the cookies twice, then put them in the microwave.”</h3>
               <div class="seg" id="pours" role="group" aria-label="Compare the decision after each pour">
                 <button data-pour="1" aria-pressed="false">First pour</button>
                 <button data-pour="2" aria-pressed="true">Second pour</button>
@@ -370,24 +372,24 @@
           </div>
           <div class="principles">
             <article>
-              <h3>Native memory</h3>
+              <h3>Persistent world state</h3>
               <p>
-                The World DiT updates 128 memory tokens with every observation. A learned gate determines
-                how much of each token to retain as new information arrives.
+                The World DiT combines current views, the first frame, and 128 memory tokens. A learned gate
+                controls how much each new observation changes those tokens.
               </p>
             </article>
             <article>
               <h3>Historical recall</h3>
               <p>
-                During training, the same transformer reconstructs earlier video clips and predicts future
-                scenes. Recall teaches it to keep track of events long before they matter for control.
+                During training, the same World DiT reconstructs past clips and predicts future scenes.
+                Forgetting a pour can raise the recall loss before it affects the next action.
               </p>
             </article>
             <article>
               <h3>Action generation</h3>
               <p>
-                At inference, the robot predicts future scenes and generates actions without recall queries.
-                The cost of using memory stays constant as the episode grows.
+                The Action DiT reads memory and predicted scene features to generate actions. At inference,
+                the robot skips recall and processes history at a fixed cost per decision.
               </p>
             </article>
           </div>
@@ -406,8 +408,9 @@
             </h2>
           </div>
           <p class="lead">
-            The robot has uncovered red. Green is next. In episode A, green started in the middle. In B, it
-            started on the right. Swap only the memories and watch where the robot reaches.
+            The robot must uncover red, then green, then blue. Green starts in the middle in A and on the
+            right in B. After the robot uncovers red, try swapping memories between episodes while keeping
+            the views fixed.
           </p>
         </div>
         <div class="section-top">
@@ -488,8 +491,55 @@
           </figure>
         </div>
         <p class="finding" id="explanation" aria-live="polite">
-          With its own memory, the robot lifts the correct lid in both episodes and finds green.
+          With its own memory, the robot finds green under the middle lid in A and the right lid in B.
         </p>
+      </section>
+      <section id="horizon" class="chapter" aria-labelledby="horizon-title">
+        <div class="wrap probe">
+          <div class="probe-copy">
+            <div class="eyebrow">Temporal mismatch &nbsp; / &nbsp; RMBench</div>
+            <h2 id="horizon-title">Why recall <em>the past?</em></h2>
+            <p>
+              In each pair of Cover Blocks demonstrations, red is in the same place but green is under
+              different lids. At four consecutive decisions, we swap only the memories. The model predicts
+              32 control steps ahead each time and recalls the same earlier clips showing where green was
+              hidden.
+            </p>
+            <p>
+              The swap changes future prediction loss by less than <strong>0.04%</strong> in windows 1–3. In
+              window 4, the first to include the reach for green, it rises by <strong>31.94%</strong>.
+              Recall loss rises by about <strong>66%</strong> in all four. Recall rewards the model for
+              remembering green’s location while the robot is still uncovering red.
+            </p>
+          </div>
+          <figure class="loss" aria-labelledby="loss-title">
+            <figcaption id="loss-title">Change in mean loss after the swap</figcaption>
+            <div class="loss-key" aria-hidden="true">
+              <span class="historical">Historical recall <b id="recall-value"></b></span>
+              <span class="predictive">Future prediction <b id="future-value"></b></span>
+            </div>
+            <div id="windows" role="group" aria-label="Select a 32-step prediction window">
+              <div class="ticks" aria-hidden="true">
+                <span data-level="60%"></span><span data-level="40%"></span><span data-level="20%"></span
+                ><span data-level="0%"></span>
+              </div>
+              <svg aria-hidden="true" viewBox="0 0 400 80" preserveAspectRatio="none">
+                <polyline class="historical" vector-effect="non-scaling-stroke" />
+                <polyline class="predictive" vector-effect="non-scaling-stroke" />
+              </svg>
+            </div>
+            <p id="window-note" aria-live="polite" aria-atomic="true">
+              <span id="red-window" aria-hidden="true"
+                >In window <span id="window-number">1</span>, the robot uncovers red in both demonstrations.
+                It can predict this motion without knowing which lid hides green.</span
+              >
+              <span id="green-window"
+                >In window 4, the robot must reach for green. The scenes still look the same, but the
+                correct lid now differs between demonstrations.</span
+              >
+            </p>
+          </figure>
+        </div>
       </section>
       <section id="results" class="chapter wrap">
         <div class="section-top">
@@ -522,27 +572,26 @@
     </footer>
     <template id="abstract" data-title="Abstract"
       ><p>
-        World action models (WAMs) generate robot actions while predicting how these actions will change the
-        scene. Nearly identical scenes may call for very different actions depending on what happened
-        earlier. In long-horizon manipulation, a robot may need to keep an event in memory to choose the
-        right action many steps later. During the intervening steps, a WAM can accurately predict scene
-        changes and act correctly yet fail to retain the information needed for that decision.
+        World action models (WAMs) learn world representations for control by predicting robot actions and
+        their effects on the environment. Yet the delay between observing an event and acting on it can far
+        exceed a WAM's prediction horizon. Due to this temporal mismatch, a WAM can accurately predict
+        short-term actions and scene changes while forgetting an event essential to a later decision.
       </p>
       <p>
-        To address this problem, we introduce WorldMemory, an efficient WAM with native memory, in which a
-        single visual diffusion transformer (World DiT) unifies historical recall and future prediction. The
-        World DiT updates its memory recurrently based on the current observation. During training, it uses
-        the same memory to predict future scenes and reconstruct video clips from different points in the
-        past. Past observations thus provide direct supervision for memory updates, helping to reduce
-        forgetting over long interactions. We also use roughly 3,500 hours of diverse robot manipulation
-        trajectories for memory pretraining. At inference, the model reads a fixed number of memory tokens
-        to predict future scenes and generate actions without recall queries, so the cost of processing
-        history per decision does not grow with trajectory length.
+        To help the model retain information about such events, we introduce <strong>WorldMemory</strong>, a
+        WAM with native memory that unifies historical recall and future prediction. A single visual
+        diffusion transformer (World DiT) learns to reconstruct past observations and predict future scenes
+        from the same evolving world state. Historical recall thus directly supervises memory updates even
+        when the events being recalled have no bearing on the current decision. We use this supervision to
+        pretrain memory on roughly 3,500 hours of diverse robot manipulation trajectories without additional
+        annotations. At inference, the model omits recall queries and processes history at a fixed cost per
+        decision.
       </p>
       <p>
-        WorldMemory achieves task success rates of 86.67% on RMBench and 82.46% on RoboMemArena, surpassing
-        the strongest baseline on each benchmark. Across four real-world manipulation tasks, it achieves a
-        mean success rate of 70.83%, outperforming the strongest baseline by 30 percentage points.
+        <strong>WorldMemory</strong> outperforms the strongest baselines in our comparison, achieving
+        <strong>86.67%</strong> success on RMBench and <strong>82.46%</strong> on RoboMemArena. Across four
+        real-world tasks, its mean success rate of <strong>70.83%</strong> exceeds that of the strongest
+        baseline by <strong>30 percentage points</strong>.
       </p></template
     >
 

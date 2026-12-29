@@ -28,7 +28,7 @@
     },
     blocks: {
       title: 'Returning blocks to their original spots',
-      desc: 'The colored cards tell the robot where to place each block, but only its memory can tell it which cup each block came from.',
+      desc: 'The robot always picks up red from the same card. Where it puts red back depends on which cup originally hid it.',
       text: 'Lift the three upside-down cups one at a time from left to right. As you uncover each block, remember where it was and place it on the card of the same color. Once all three blocks are on their cards, return the red, green, and blue blocks in that order to their original spots. Cover each block with its original cup before moving on to the next.',
       duration: 72.26666666666667,
       chapters: [
@@ -805,10 +805,63 @@
           $('#choice-' + k).textContent = lid;
         });
         $('#explanation').textContent = swapped
-          ? 'Both choices reverse. The robot reaches for green’s location in the other episode and uncovers blue instead.'
-          : 'With its own memory, the robot lifts the correct lid in both episodes and finds green.';
+          ? 'Both choices reverse. The robot uncovers blue each time, reaching for the lid that hid green in the other episode.'
+          : 'With its own memory, the robot finds green under the middle lid in A and the right lid in B.';
       }),
   );
+  const windows = [
+    [65.982228, 0.011325],
+    [65.683216, -0.031551],
+    [66.597952, 0.038322],
+    [66.239828, 31.944286],
+  ];
+  const plot = $('#windows');
+  const lossSeries = ['historical', 'predictive'];
+  const change = (v) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(Math.abs(v) < 0.1 ? 3 : 2) + '%';
+  function selectWindow(i) {
+    const [recall, future] = windows[i];
+    press('#windows', 'window', i);
+    $('#recall-value').textContent = change(recall);
+    $('#future-value').textContent = change(future);
+    $('#window-number').textContent = i + 1;
+    $('#red-window').setAttribute('aria-hidden', String(i === 3));
+    $('#green-window').setAttribute('aria-hidden', String(i !== 3));
+  }
+  lossSeries.forEach((name, j) => {
+    const points = windows.map((pair, i) => [50 + i * 100, 72 - pair[j]].join(','));
+    plot.querySelector('polyline.' + name).setAttribute('points', points.join(' '));
+  });
+  const windowButtons = windows.map(([recall, future], i) => {
+    const button = el('button');
+    button.type = 'button';
+    button.dataset.window = i;
+    button.setAttribute(
+      'aria-label',
+      'Window ' +
+        (i + 1) +
+        ', historical recall ' +
+        change(recall) +
+        ', future prediction ' +
+        change(future),
+    );
+    [recall, future].forEach((value, j) => {
+      const marker = el('span', '', lossSeries[j]);
+      marker.style.top = ((72 - value) / 80) * 100 + '%';
+      button.append(marker);
+    });
+    button.append(el('b', 'Window ' + (i + 1)));
+    button.onclick = () => selectWindow(i);
+    button.onkeydown = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + windows.length) % windows.length;
+      windowButtons[j].focus();
+      selectWindow(j);
+    };
+    plot.append(button);
+    return button;
+  });
+  selectWindow(3);
   const datasets = {
     real: {
       description:
@@ -826,7 +879,7 @@
       description: 'WorldMemory completed 780 of 900 episodes, 3.67 percentage points ahead of MemoryWAM.',
       columns: ['Method', 'Success'],
       rows: [
-        ['WorldMemory', 86.67],
+        ['WorldMemory|with memory pretraining', 86.67],
         ['WorldMemory|without memory pretraining', 85.22],
         ['MemoryWAM †', 83],
         ['EvoMem-VLA', 80.7],
@@ -842,10 +895,10 @@
     },
     arena: {
       description:
-        'WorldMemory completed 1,072 of 1,300 kitchen tasks, with an average stage completion rate of 90.83%.',
-      columns: ['Method', 'Full task', 'Stages'],
+        'WorldMemory completed 1,072 of 1,300 trials, 15.15 percentage points ahead of Astra (Codex) in task success.',
+      columns: ['Method', 'TSR', 'CSR'],
       rows: [
-        ['WorldMemory', 82.46, 90.83],
+        ['WorldMemory|with memory pretraining', 82.46, 90.83],
         ['WorldMemory|without memory pretraining', 75.85, 86.21],
         ['Astra (Codex)', 67.31, 85.46],
         ['HarnessWAM', 59.6, 69.9],
@@ -857,7 +910,7 @@
         ['HiF-VLA', 16.9, 39.8],
         ['MemoryVLA', 15, 35.3],
       ],
-      note: 'Full-task success and average stage completion (%) across 26 tasks, with 50 evaluation episodes each. WorldMemory trains jointly on 100 demonstrations per task. Baseline results are publicly reported.',
+      note: 'TSR is the percentage of trials in which the robot completes every stage. CSR is the mean percentage of stages completed per trial. We train jointly on 26 kitchen tasks with 100 demonstrations per task and evaluate each task over 50 trials. Baseline results are publicly reported.',
     },
   };
   function results(id) {
