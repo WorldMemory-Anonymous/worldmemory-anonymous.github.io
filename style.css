@@ -185,19 +185,6 @@ footer a:last-child:hover {
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
-.btn .ext {
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-  stroke-width: 2;
-}
-.code {
-  background: var(--ink);
-  color: white;
-}
-.code:hover {
-  background: #303b51;
-}
 .hero {
   text-align: center;
   padding: clamp(48px, 4.6vw, 78px) 0 clamp(42px, 4.1vw, 76px);
@@ -233,7 +220,6 @@ h1 em {
 }
 
 .links {
-  gap: 12px;
   margin-top: 26px;
   justify-content: center;
 }
@@ -242,7 +228,7 @@ h1 em {
   font-size: 14px;
   padding: 0 17px;
 }
-.links .ic:not(.ext) {
+.links .ic {
   width: 17px;
   height: 17px;
 }
@@ -1617,7 +1603,6 @@ dialog::backdrop {
 
   .links {
     margin-top: 19px;
-    gap: 9px;
   }
   .links .btn {
     height: 39px;
@@ -1925,20 +1910,14 @@ dialog::backdrop {
   }
 }
 @media (max-width: 475px) {
-  .links {
-    gap: 7px;
-  }
   .links .btn {
     font-size: 12.5px;
     padding-inline: 10px;
     gap: 5px;
   }
-  .links .ic:not(.ext) {
+  .links .ic {
     width: 15px;
     height: 15px;
-  }
-  .links .ext {
-    display: none;
   }
 }
 @media (max-width: 389px) {
@@ -1994,15 +1973,12 @@ dialog::backdrop {
   }
 }
 @media (max-width: 359px) {
-  .links {
-    gap: 5px;
-  }
   .links .btn {
     padding-inline: 6px;
     font-size: 11.5px;
     gap: 4px;
   }
-  .links .ic:not(.ext) {
+  .links .ic {
     width: 13px;
     height: 13px;
   }
